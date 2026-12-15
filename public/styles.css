@@ -1,0 +1,108 @@
+:root {
+  --porcelain: #f4f7fc;
+  --white: #fff;
+  --cobalt: #1d3a8f;
+  --ink: #152142;
+  --line: #c9d4ec;
+  --honey: #b4721f;
+  --cream: #fbedc9;
+  --error: #a8233b;
+  --display: 'Yeseva One', Georgia, serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--porcelain); color: var(--ink); font: 17px/1.55 'Golos Text', system-ui, sans-serif; }
+h1, h2, h3, .brand { font-family: var(--display); font-weight: 400; line-height: 1.15; }
+h1 { font-size: clamp(2.3rem, 5.5vw, 4rem); margin: 0 0 20px; text-wrap: balance; }
+h2 { font-size: clamp(1.7rem, 3.5vw, 2.3rem); margin: 0 0 24px; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--honey); outline-offset: 3px; }
+.wrap { width: min(1080px, 100% - 32px); margin-inline: auto; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.hero { background: var(--cobalt); color: var(--white); padding-bottom: 56px; }
+.nav { display: flex; justify-content: space-between; align-items: center; padding-block: 20px; }
+.brand { font-size: 1.5rem; text-decoration: none; }
+.hero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; padding-top: 32px; }
+.hero p { max-width: 44ch; margin: 0 0 28px; }
+
+.button { display: inline-block; border: 0; border-radius: 40px; padding: 14px 30px; background: var(--cobalt); color: var(--white); font: inherit; font-weight: 700; line-height: 1.2; cursor: pointer; text-decoration: none; }
+.button.light { background: var(--cream); color: var(--ink); }
+.button:disabled { opacity: .6; cursor: wait; }
+
+/* Торты в разрезе, нарисованы слоями */
+.table { display: flex; align-items: flex-end; justify-content: center; gap: 4%; border-bottom: 6px solid var(--white); padding: 0 8px; }
+.slice { width: 30%; height: 170px; border-radius: 6px 6px 0 0; }
+.napoleon {
+  background: repeating-linear-gradient(#e8b866 0 5px, #c98f3e 5px 7px, #fff4d6 7px 17px);
+  clip-path: polygon(0 6%, 9% 1%, 18% 7%, 31% 0, 44% 6%, 57% 1%, 70% 7%, 84% 0, 100% 5%, 100% 100%, 0 100%);
+}
+.smetannik { height: 195px; background: linear-gradient(#fffaf0 0 14px, transparent 14px), repeating-linear-gradient(#d9a866 0 14px, #fffaf0 14px 25px); }
+.medovik { height: 182px; background: linear-gradient(#c4802f 0 13px, transparent 13px), repeating-linear-gradient(#8f4d17 0 12px, #efc97d 12px 20px); }
+
+.order { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 40px; align-items: start; padding-block: 72px; scroll-margin-top: 16px; }
+fieldset { border: 0; padding: 0; margin: 0 0 36px; min-width: 0; }
+legend { font: 1.3rem var(--display); padding: 0; margin-bottom: 14px; }
+input, textarea { font: inherit; color: inherit; }
+
+.cakes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.cake { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--white); border: 2px solid var(--line); border-radius: 14px; cursor: pointer; }
+.cake input { position: absolute; opacity: 0; }
+.cake:has(input:checked) { border-color: var(--cobalt); box-shadow: 0 0 0 2px var(--cobalt); }
+.cake:has(input:focus-visible) { outline: 3px solid var(--honey); outline-offset: 3px; }
+.cake .slice { width: 100%; height: 86px; }
+.cake strong { font: 400 1.35rem var(--display); }
+.cake span { font-size: .9rem; line-height: 1.45; }
+.cake b { margin-top: auto; color: var(--honey); }
+
+.weights { display: flex; flex-wrap: wrap; gap: 10px; }
+.weights label { position: relative; }
+.weights input { position: absolute; opacity: 0; }
+.weights span { display: block; min-width: 76px; text-align: center; padding: 10px 14px; border: 2px solid var(--line); border-radius: 40px; background: var(--white); cursor: pointer; }
+.weights input:checked + span { background: var(--cobalt); border-color: var(--cobalt); color: var(--white); }
+.weights input:focus-visible + span { outline: 3px solid var(--honey); outline-offset: 3px; }
+
+.fields label { display: block; margin-bottom: 16px; font-weight: 500; }
+.fields input, .fields textarea { display: block; width: 100%; margin-top: 6px; padding: 12px 14px; border: 2px solid var(--line); border-radius: 10px; background: var(--white); font-weight: 400; }
+.fields input[type=date] { min-height: 50px; }
+.fields textarea { resize: vertical; }
+.fields .trap { position: absolute; left: -9999px; }
+.hint { display: block; font-size: .87rem; font-weight: 400; opacity: .75; margin: 8px 0 0; }
+.agree { display: flex; gap: 12px; align-items: flex-start; }
+.agree input { width: 22px; height: 22px; flex: none; accent-color: var(--cobalt); }
+
+.bill { position: sticky; top: 16px; background: var(--white); border-top: 6px solid var(--cobalt); border-radius: 4px 4px 16px 16px; padding: 24px; }
+.bill h3 { margin: 0 0 16px; font-size: 1.3rem; }
+.bill dl { margin: 0 0 16px; }
+.bill dl div { display: flex; justify-content: space-between; gap: 12px; padding-block: 8px; font-variant-numeric: tabular-nums; }
+.bill dd { margin: 0; font-weight: 700; }
+.bill .sum { border-top: 2px dashed var(--line); margin-top: 6px; font-size: 1.2rem; }
+.bill .button { width: 100%; }
+.error { color: var(--error); font-weight: 500; margin: 0 0 10px; }
+.error:empty { display: none; }
+
+#status { margin-top: 40px; padding: 28px; background: var(--cream); border-radius: 16px; overflow-wrap: anywhere; }
+#status .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+
+.how { padding-bottom: 72px; }
+.how ol { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; padding: 0; list-style: none; counter-reset: step; margin: 0; }
+.how li { counter-increment: step; border-top: 3px solid var(--cobalt); padding-top: 12px; }
+.how li::before { content: counter(step); font: 1.8rem var(--display); color: var(--cobalt); display: block; }
+.how b { display: block; }
+footer { padding-block: 24px; border-top: 1px solid var(--line); font-size: .9rem; }
+
+@media (max-width: 860px) {
+  .hero-grid, .order { grid-template-columns: minmax(0, 1fr); }
+  .order { padding-block: 48px; gap: 28px; }
+  .bill { position: static; }
+  .how ol { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 600px) {
+  .cakes { grid-template-columns: 1fr; }
+  .cake .slice { height: 54px; }
+  .slice { height: 120px; }
+  .smetannik { height: 138px; }
+  .medovik { height: 130px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SteKir Cakes — наполеон, сметанник и медовик на заказ</title>
+  <meta name="description" content="Домашние торты нужного веса с доставкой. Предзаказ минимум за 2 дня.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;700&family=Yeseva+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="hero">
+    <nav class="wrap nav">
+      <a class="brand" href="/">SteKir Cakes</a>
+      <a href="#order">Заказать торт</a>
+    </nav>
+    <div class="wrap hero-grid">
+      <div>
+        <h1>Торт, который пекут для вашего дня</h1>
+        <p>Наполеон, сметанник и медовик нужного вам веса. Заказывайте минимум за 2 дня, привезём по вашему адресу.</p>
+        <a class="button light" href="#order">Выбрать торт</a>
+      </div>
+      <div class="table" aria-hidden="true">
+        <div class="slice napoleon"></div>
+        <div class="slice smetannik"></div>
+        <div class="slice medovik"></div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="wrap" id="status" hidden aria-live="polite"></section>
+
+    <section class="wrap order" id="order">
+      <form id="form" novalidate>
+        <h2>Какой торт испечь?</h2>
+        <fieldset class="cakes" id="cakes"><legend class="sr">Тип торта</legend></fieldset>
+
+        <fieldset>
+          <legend>Вес</legend>
+          <div class="weights" id="weights"></div>
+          <p class="hint" id="servings"></p>
+        </fieldset>
+
+        <fieldset class="fields">
+          <legend>Доставка</legend>
+          <label>Дата <input type="date" name="date" required><span class="hint" id="dateHint"></span></label>
+          <label>Адрес <input name="address" autocomplete="street-address" minlength="8" maxlength="300" placeholder="Улица, дом, квартира, город, ZIP" required></label>
+          <label>Ваше имя <input name="name" autocomplete="name" minlength="2" maxlength="80" required></label>
+          <label>Телефон <input type="tel" name="phone" autocomplete="tel" maxlength="30" required></label>
+          <label>Пожелания <textarea name="comment" rows="3" maxlength="500" placeholder="Надпись, время доставки, аллергии"></textarea></label>
+          <label class="trap" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
+        </fieldset>
+
+        <label class="agree">
+          <input type="checkbox" name="agree" required>
+          <span>Согласен: предоплата 50% <b>не возвращается</b>, остальные 50% оплачиваю при получении.</span>
+        </label>
+      </form>
+
+      <aside class="bill">
+        <h3 id="billTitle">Ваш заказ</h3>
+        <dl>
+          <div><dt>Предоплата сейчас</dt><dd id="deposit">—</dd></div>
+          <div><dt>При получении</dt><dd id="balance">—</dd></div>
+          <div class="sum"><dt>Всего</dt><dd id="total">—</dd></div>
+        </dl>
+        <p class="error" id="error" role="alert"></p>
+        <button class="button" type="submit" form="form" id="submit">Оформить заказ</button>
+        <p class="hint" id="payHint"></p>
+      </aside>
+    </section>
+
+    <section class="wrap how">
+      <h2>Как проходит заказ</h2>
+      <ol>
+        <li><b>Оформляете</b> Выбираете торт, вес, дату и адрес.</li>
+        <li><b>Вносите половину</b> После предоплаты заказ принят в работу.</li>
+        <li><b>Мы печём</b> Статус можно получать в Telegram.</li>
+        <li><b>Получаете торт</b> И оплачиваете вторую половину.</li>
+      </ol>
+    </section>
+  </main>
+
+  <footer class="wrap">© SteKir Cakes</footer>
+  <script src="/app.js" defer></script>
+</body>
+</html>
