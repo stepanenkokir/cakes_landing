@@ -1,4 +1,5 @@
-import { shop, money } from './config.js';
+import { shop, money, cakeName } from './config.js';
+import { STATUS, NEXT, canMove, statusFields } from './orders.js';
 import * as db from './db.js';
 
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
@@ -9,24 +10,6 @@ const ADMINS = new Set((process.env.ADMIN_IDS || '').split(',').map((s) => s.tri
 export const botUsername = process.env.TELEGRAM_BOT_USERNAME || '';
 export const enabled = Boolean(TOKEN && CHANNEL);
 
-export const STATUS = {
-  new: 'Ждёт предоплату',
-  accepted: 'Принят в работу',
-  baking: 'Печётся',
-  ready: 'Готов',
-  delivering: 'В пути',
-  done: 'Доставлен',
-  cancelled: 'Отменён',
-};
-const NEXT = {
-  new: ['accepted', 'cancelled'],
-  accepted: ['baking', 'cancelled'],
-  baking: ['ready', 'cancelled'],
-  ready: ['delivering', 'done'],
-  delivering: ['done'],
-  done: [],
-  cancelled: [],
-};
 const BUTTON = {
   accepted: 'Предоплата получена',
   baking: 'Печём',
@@ -45,21 +28,38 @@ async function call(method, body, timeoutMs = 10_000) {
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(timeoutMs),
   });
-  const data = await res.json();
-  if (!data.ok) throw new Error(`Telegram ${method}: ${data.description}`);
+  const data = await res.json().catch(() => null);
+  if (!data?.ok) throw new Error(`Telegram ${method}: ${data?.description || res.status}`);
   return data.result;
+}
+
+async function safeCall(method, body) {
+  try {
+    return await call(method, body);
+  } catch (e) {
+    console.error(e.message);
+  }
+}
+
+function formatAddress(o) {
+  const street = [o.address, o.apt].filter(Boolean).join(', ');
+  const city = shop.zones[o.city]?.name || o.city || '';
+  const tail = city || o.zip ? `${city}${city ? ', ' : ''}CA${o.zip ? ` ${o.zip}` : ''}` : '';
+  return [street, tail].filter(Boolean).join(', ');
 }
 
 function channelText(o) {
   return [
     `<b>Заказ №${o.id}</b> — ${STATUS[o.status]}`,
     '',
-    `${shop.cakes[o.cake].name}, ${o.weight} ${shop.weightUnit}`,
+    `${cakeName(o.cake)}, ${o.weight} ${shop.weightUnit}`,
     `Доставка: ${o.date}`,
-    `Адрес: ${esc(o.address)}`,
+    `Адрес: ${esc(formatAddress(o))}`,
     `Клиент: ${esc(o.name)}, ${esc(o.phone)}`,
+    o.email ? `Email: ${esc(o.email)}` : null,
     o.comment ? `Комментарий: ${esc(o.comment)}` : null,
     '',
+    o.delivery_fee ? `Доставка: ${money(o.delivery_fee)}` : null,
     `Итого: ${money(o.total)}`,
     `Предоплата: ${money(o.deposit)} — ${o.deposit_paid ? 'получена' : 'НЕ получена'}`,
     `При получении: ${money(o.total - o.deposit)}`,
@@ -74,27 +74,29 @@ const keyboard = (o) => ({
 export async function syncChannel(o) {
   if (!enabled) return;
   const msg = { chat_id: CHANNEL, text: channelText(o), parse_mode: 'HTML', reply_markup: keyboard(o) };
-  try {
-    if (o.channel_message_id) {
-      await call('editMessageText', { ...msg, message_id: o.channel_message_id });
-    } else {
-      const sent = await call('sendMessage', msg);
-      db.update(o.id, { channel_message_id: sent.message_id });
-    }
-  } catch (e) {
-    console.error(e.message);
+  if (o.channel_message_id) {
+    await safeCall('editMessageText', { ...msg, message_id: o.channel_message_id });
+    return;
   }
+  const sent = await safeCall('sendMessage', msg);
+  if (sent) db.update(o.id, { channel_message_id: sent.message_id });
 }
 
 export async function alertChannel(text) {
   if (!enabled) return;
-  await call('sendMessage', { chat_id: CHANNEL, text }).catch((e) => console.error(e.message));
+  await safeCall('sendMessage', { chat_id: CHANNEL, text });
 }
 
 export async function notifyClient(o) {
   if (!enabled || !o.tg_chat_id) return;
-  const text = `Заказ №${o.id} (${shop.cakes[o.cake].name}, ${o.date}): ${STATUS[o.status]}`;
-  await call('sendMessage', { chat_id: o.tg_chat_id, text }).catch((e) => console.error(e.message));
+  const text = `Заказ №${o.id} (${cakeName(o.cake)}, ${o.date}): ${STATUS[o.status]}`;
+  await safeCall('sendMessage', { chat_id: o.tg_chat_id, text });
+}
+
+/** Канал и клиент узнают об одном и том же изменении заказа. */
+export async function orderChanged(order) {
+  await syncChannel(order);
+  await notifyClient(order);
 }
 
 async function onCallback(q) {
@@ -104,14 +106,11 @@ async function onCallback(q) {
 
   const [, id, status] = /^s:(\d+):(\w+)$/.exec(q.data || '') || [];
   const order = id && db.byId(Number(id));
-  if (!order || !NEXT[order.status].includes(status)) return answer('Статус уже изменён');
+  if (!order || !canMove(order, status)) return answer('Статус уже изменён');
 
-  const fields = { status };
-  if (status === 'accepted') fields.deposit_paid = 1;
-  const updated = db.update(order.id, fields);
+  const updated = db.update(order.id, statusFields(order, status));
   await answer(STATUS[status]);
-  await syncChannel(updated);
-  await notifyClient(updated);
+  await orderChanged(updated);
 }
 
 async function onMessage(m) {
@@ -128,7 +127,7 @@ async function onMessage(m) {
   if (cmd === '/status' || cmd === '/start') {
     const orders = db.byChat(m.chat.id);
     if (!orders.length) return say('Заказов пока нет. После оформления на сайте нажмите «Следить в Telegram».');
-    return say(orders.map((o) => `№${o.id} ${shop.cakes[o.cake].name}, ${o.date}: ${STATUS[o.status]}`).join('\n'));
+    return say(orders.map((o) => `№${o.id} ${cakeName(o.cake)}, ${o.date}: ${STATUS[o.status]}`).join('\n'));
   }
   return say('Команда /status покажет статус ваших заказов.');
 }

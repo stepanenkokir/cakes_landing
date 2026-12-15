@@ -1,6 +1,6 @@
 // Stripe Checkout без SDK. Если STRIPE_SECRET_KEY не задан, предоплата принимается вручную.
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { shop } from './config.js';
+import { shop, cakeName } from './config.js';
 
 const KEY = process.env.STRIPE_SECRET_KEY;
 const API = process.env.STRIPE_API_URL || 'https://api.stripe.com';
@@ -14,11 +14,12 @@ export async function checkoutUrl(order, baseUrl) {
     cancel_url: back,
     client_reference_id: String(order.id),
     'metadata[token]': order.token,
+    ...(order.email ? { customer_email: order.email } : {}),
     'line_items[0][quantity]': '1',
     'line_items[0][price_data][currency]': shop.currency,
     'line_items[0][price_data][unit_amount]': String(order.deposit),
     'line_items[0][price_data][product_data][name]':
-      `Предоплата 50% (невозвратная): ${shop.cakes[order.cake].name}, ${order.weight} ${shop.weightUnit}, заказ №${order.id}`,
+      `Предоплата 50% (невозвратная): ${cakeName(order.cake)}, ${order.weight} ${shop.weightUnit}, заказ №${order.id}`,
   });
   const res = await fetch(`${API}/v1/checkout/sessions`, {
     method: 'POST',
@@ -26,8 +27,8 @@ export async function checkoutUrl(order, baseUrl) {
     body,
     signal: AbortSignal.timeout(10_000),
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(`Stripe: ${data.error?.message}`);
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data?.url) throw new Error(`Stripe: ${data?.error?.message || res.status}`);
   return data.url;
 }
 

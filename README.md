@@ -2,10 +2,12 @@
 
 Node.js 22.13+, без npm-зависимостей (встроенные `http` и `node:sqlite`).
 
-    public/          лендинг и форма
-    server/config.js цены, веса, срок предзаказа  <-- начните отсюда
-    server/index.js  API, проверка данных, вебхук Stripe
-    server/telegram.js канал, бот, статусы
+    public/          лендинг, форма, pricing.js (общая цена)
+    config/shop.json цены, торты, зоны доставки  <-- начните отсюда
+    server/config.js сроки и расчёт цены
+    server/orders.js проверка заказа и переходы статусов
+    server/index.js  API и вебхук Stripe
+    server/telegram.js канал и бот
     deploy/          Caddyfile и systemd-юнит
 
 ## Локально
@@ -52,5 +54,7 @@ Node.js 22.13+, без npm-зависимостей (встроенные `http`
     sudo sqlite3 /var/lib/stekir/orders.db ".backup /root/orders-backup.db"
 
 ## Перед запуском
-- Поставьте свои цены в `server/config.js` (сейчас примерные) и проверьте единицу веса.
+- Поставьте свои цены, зоны и стоимость доставки в `config/shop.json` (сейчас примерные) и проверьте единицу веса.
+- Фото торта: файл в `public/img/` и поле `photo` (например `/img/napoleon.webp`). Без фото остаётся рисунок.
+- Подсказки адреса: `GOOGLE_MAPS_KEY` в `.env`. Ключ ограничьте по HTTP referrer. Пусто — адрес вводится вручную.
 - Добавьте на сайт контакты и политику обработки данных (имя, телефон, адрес).
