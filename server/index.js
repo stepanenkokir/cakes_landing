@@ -1,7 +1,8 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { shop, dayFromToday, price } from './config.js';
+import { shop, dayFromToday, price, cakeName } from './config.js';
+import { HttpError, STATUS, paidFields, validate } from './orders.js';
 import * as db from './db.js';
 import * as tg from './telegram.js';
 import * as stripe from './stripe.js';
@@ -13,11 +14,13 @@ const FILES = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/styles.css': ['styles.css', 'text/css; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
+  '/pricing.js': ['pricing.js', 'text/javascript; charset=utf-8'],
+  '/datepicker.js': ['datepicker.js', 'text/javascript; charset=utf-8'],
+  '/address.js': ['address.js', 'text/javascript; charset=utf-8'],
+  '/favicon.svg': ['favicon.svg', 'image/svg+xml'],
+  '/favicon.ico': ['favicon.svg', 'image/svg+xml'],
+  '/og.svg': ['og.svg', 'image/svg+xml'],
 };
-
-class HttpError extends Error {
-  constructor(status, message) { super(message); this.status = status; }
-}
 
 function send(res, status, data) {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
@@ -47,48 +50,17 @@ function rateLimit(req) {
 }
 setInterval(() => hits.clear(), 3_600_000).unref();
 
-function validate(b) {
-  const text = (v, min, max, label) => {
-    const s = typeof v === 'string' ? v.trim() : '';
-    if (s.length < min || s.length > max) throw new HttpError(400, label);
-    return s;
-  };
-  if (!Object.hasOwn(shop.cakes, b.cake)) throw new HttpError(400, 'Выберите торт');
-  if (!shop.weights.includes(b.weight)) throw new HttpError(400, 'Выберите вес из списка');
-
-  const min = dayFromToday(shop.leadDays);
-  const max = dayFromToday(shop.maxDaysAhead);
-  const d = String(b.date);
-  const real = /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d))
-    && new Date(d).toISOString().startsWith(d);
-  if (!real || d < min || d > max) throw new HttpError(400, `Дата доставки: от ${min} до ${max}`);
-
-  const phone = text(b.phone, 7, 30, 'Укажите телефон');
-  if (phone.replace(/\D/g, '').length < 7) throw new HttpError(400, 'Укажите телефон');
-  if (b.agree !== true) throw new HttpError(400, 'Нужно согласие с условиями предоплаты');
-
-  return {
-    cake: b.cake,
-    weight: b.weight,
-    date: d,
-    phone,
-    name: text(b.name, 2, 80, 'Укажите имя'),
-    address: text(b.address, 8, 300, 'Укажите полный адрес доставки'),
-    comment: b.comment ? text(b.comment, 0, 500, 'Комментарий — до 500 символов') : '',
-  };
-}
-
 const publicOrder = (o) => ({
   id: o.id,
   token: o.token,
-  cake: shop.cakes[o.cake].name,
+  cake: cakeName(o.cake),
   weight: o.weight,
   date: o.date,
   total: o.total,
   deposit: o.deposit,
   depositPaid: Boolean(o.deposit_paid),
   status: o.status,
-  statusText: tg.STATUS[o.status],
+  statusText: STATUS[o.status],
   telegramLink: tg.botUsername ? `https://t.me/${tg.botUsername}?start=${o.token}` : null,
   canPayOnline: stripe.enabled && !o.deposit_paid && o.status === 'new',
 });
@@ -102,11 +74,27 @@ async function route(req, res) {
     return res.end(await readFile(PUBLIC + file));
   }
 
+  if (req.method === 'GET' && pathname.startsWith('/img/')) {
+    const name = decodeURIComponent(pathname.slice('/img/'.length));
+    if (!/^[\w.-]+\.(webp|png|jpe?g)$/i.test(name)) throw new HttpError(404, 'Не найдено');
+    const ext = name.slice(name.lastIndexOf('.') + 1).toLowerCase();
+    const types = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg' };
+    try {
+      const buf = await readFile(new URL(`../public/img/${name}`, import.meta.url));
+      res.writeHead(200, { 'content-type': types[ext], 'cache-control': 'public, max-age=86400' });
+      return res.end(buf);
+    } catch {
+      throw new HttpError(404, 'Не найдено');
+    }
+  }
+
   if (req.method === 'GET' && pathname === '/api/config') {
     return send(res, 200, {
       ...shop,
       minDate: dayFromToday(shop.leadDays),
       maxDate: dayFromToday(shop.maxDaysAhead),
+      today: dayFromToday(0),
+      mapsKey: process.env.GOOGLE_MAPS_KEY || '',
       onlinePayment: stripe.enabled,
       paymentNote: process.env.PAYMENT_NOTE || 'Мы свяжемся с вами и пришлём реквизиты для предоплаты.',
     });
@@ -123,7 +111,7 @@ async function route(req, res) {
 
     const input = validate(body);
     rateLimit(req);
-    const order = db.createOrder({ ...input, ...price(input.cake, input.weight) });
+    const order = db.createOrder({ ...input, ...price(input.cake, input.weight, shop.zones[input.city].fee) });
     await tg.syncChannel(order);
 
     let payUrl = null;
@@ -150,14 +138,10 @@ async function route(req, res) {
     if (!event) throw new HttpError(400, 'bad signature');
     const s = event.data?.object;
     const paidEvent = ['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(event.type);
-    const order = paidEvent && s.payment_status === 'paid' && db.byToken(s.metadata?.token || '');
+    const order = paidEvent && s?.payment_status === 'paid' && db.byToken(s.metadata?.token || '');
     if (order && !order.deposit_paid && s.amount_total === order.deposit) {
-      const updated = db.update(order.id, {
-        deposit_paid: 1,
-        status: order.status === 'new' ? 'accepted' : order.status,
-      });
-      await tg.syncChannel(updated);
-      await tg.notifyClient(updated);
+      const updated = db.update(order.id, paidFields(order));
+      await tg.orderChanged(updated);
       await tg.alertChannel(order.status === 'cancelled'
         ? `Внимание: оплачен ОТМЕНЁННЫЙ заказ №${order.id}. Свяжитесь с клиентом.`
         : `Получена предоплата по заказу №${order.id}`);
@@ -171,7 +155,11 @@ async function route(req, res) {
 createServer((req, res) => {
   route(req, res).catch((e) => {
     if (!e.status) console.error(e);
-    if (!res.headersSent) send(res, e.status || 500, { error: e.status ? e.message : 'Ошибка сервера. Попробуйте ещё раз.' });
+    if (!res.headersSent) {
+      const body = { error: e.status ? e.message : 'Ошибка сервера. Попробуйте ещё раз.' };
+      if (e.field) body.field = e.field;
+      send(res, e.status || 500, body);
+    }
   });
 }).listen(PORT, '127.0.0.1', () => console.log(`http://127.0.0.1:${PORT}`));
 

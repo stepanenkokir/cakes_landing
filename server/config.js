@@ -1,18 +1,8 @@
-// Всё, что вы будете менять чаще всего: цены, вес, сроки.
-export const shop = {
-  name: 'SteKir Cakes',
-  currency: 'usd',
-  weightUnit: 'lb',            // 'lb' или 'kg' — цены ниже задаются за эту единицу
-  weights: [2, 3, 4, 5, 6, 8], // доступные размеры
-  leadDays: 2,                 // минимум дней от сегодня до доставки
-  maxDaysAhead: 90,
-  timeZone: 'America/Los_Angeles',
-  cakes: {
-    napoleon:  { name: 'Наполеон',  pricePerUnit: 22, about: 'Тонкие слоёные коржи и заварной крем. Хрустящая крошка сверху.' },
-    smetannik: { name: 'Сметанник', pricePerUnit: 20, about: 'Мягкие коржи и сметанный крем с лёгкой кислинкой.' },
-    medovik:   { name: 'Медовик',   pricePerUnit: 21, about: 'Медовые коржи, пропитанные кремом. Насыщенный и нежный.' },
-  },
-};
+// Данные магазина — в config/shop.json. Здесь только даты и цена.
+import shop from '../config/shop.json' with { type: 'json' };
+import { price as calcPrice, money as formatMoney } from '../public/pricing.js';
+
+export { shop };
 
 /** Сегодняшняя дата (YYYY-MM-DD) в часовом поясе кондитерской, плюс n дней. */
 export function dayFromToday(n, now = new Date()) {
@@ -22,11 +12,13 @@ export function dayFromToday(n, now = new Date()) {
   return d.toISOString().slice(0, 10);
 }
 
-/** Считаем в центах, чтобы не было ошибок округления. */
-export function price(cakeId, weight) {
-  const total = Math.round(shop.cakes[cakeId].pricePerUnit * 100 * weight);
-  const deposit = Math.ceil(total / 2);
-  return { total, deposit, balance: total - deposit };
+/** fee — доставка в долларах. Суммы возвращаются в центах. */
+export function price(cakeId, weight, fee = 0) {
+  return calcPrice(shop.cakes[cakeId].pricePerUnit, weight, fee);
 }
 
-export const money = (cents) => `$${(cents / 100).toFixed(2)}`;
+export const money = (cents) => formatMoney(cents, shop.currency);
+
+export const cakeName = (cakeId) => shop.cakes[cakeId].name;
+
+export { calcPrice, formatMoney };

@@ -1,0 +1,37 @@
+{
+  "currency": "usd",
+  "weightUnit": "lb",
+  "weights": [2, 3, 4, 5, 6, 8],
+  "leadDays": 2,
+  "maxDaysAhead": 90,
+  "timeZone": "America/Los_Angeles",
+  "cakes": {
+    "napoleon": {
+      "name": "Наполеон",
+      "pricePerUnit": 22,
+      "about": "Тонкие слоёные коржи и заварной крем. Хрустящая крошка сверху.",
+      "photo": ""
+    },
+    "smetannik": {
+      "name": "Сметанник",
+      "pricePerUnit": 20,
+      "about": "Мягкие коржи и сметанный крем с лёгкой кислинкой.",
+      "photo": ""
+    },
+    "medovik": {
+      "name": "Медовик",
+      "pricePerUnit": 21,
+      "about": "Медовые коржи, пропитанные кремом. Насыщенный и нежный.",
+      "photo": ""
+    }
+  },
+  "zones": {
+    "rancho-cordova": { "name": "Rancho Cordova", "fee": 10, "zips": ["95670", "95742"] },
+    "folsom": { "name": "Folsom", "fee": 15, "zips": ["95630"] },
+    "sacramento": {
+      "name": "Sacramento",
+      "fee": 20,
+      "zips": ["95811", "95814", "95815", "95816", "95817", "95818", "95819", "95820", "95822", "95823", "95824", "95825", "95826", "95828", "95831", "95832", "95833", "95834", "95835", "95838", "95864"]
+    }
+  }
+}

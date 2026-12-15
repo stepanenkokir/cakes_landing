@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SteKir Cakes — наполеон, сметанник и медовик на заказ</title>
   <meta name="description" content="Домашние торты нужного веса с доставкой. Предзаказ минимум за 2 дня.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <meta property="og:title" content="SteKir Cakes — наполеон, сметанник и медовик на заказ">
+  <meta property="og:description" content="Домашние торты нужного веса с доставкой. Предзаказ минимум за 2 дня.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="/og.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;700&family=Yeseva+One&display=swap" rel="stylesheet">
@@ -19,7 +24,7 @@
     <div class="wrap hero-grid">
       <div>
         <h1>Торт, который пекут для вашего дня</h1>
-        <p>Наполеон, сметанник и медовик нужного вам веса. Заказывайте минимум за 2 дня, привезём по вашему адресу.</p>
+        <p id="leadLine">Наполеон, сметанник и медовик нужного вам веса. Заказывайте минимум за 2 дня, привезём по вашему адресу.</p>
         <a class="button light" href="#order">Выбрать торт</a>
       </div>
       <div class="table" aria-hidden="true">
@@ -35,34 +40,103 @@
 
     <section class="wrap order" id="order">
       <form id="form" novalidate>
-        <h2>Какой торт испечь?</h2>
-        <fieldset class="cakes" id="cakes"><legend class="sr">Тип торта</legend></fieldset>
+        <fieldset>
+          <legend><span class="num">1</span> Какой торт испечь?</legend>
+          <div class="cakes" id="cakes"></div>
+        </fieldset>
 
         <fieldset>
-          <legend>Вес</legend>
+          <legend><span class="num">2</span> Вес</legend>
           <div class="weights" id="weights"></div>
           <p class="hint" id="servings"></p>
         </fieldset>
 
+        <fieldset>
+          <legend><span class="num">3</span> Когда привезти</legend>
+          <div class="field" id="dateField">
+            <button type="button" class="date-btn" id="dateBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="calendar" aria-describedby="dateHint err-date">
+              <span id="dateLabel">Выберите дату</span>
+            </button>
+            <input type="hidden" name="date" id="dateValue">
+            <span class="hint" id="dateHint"></span>
+            <span class="field-error" id="err-date"></span>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend><span class="num">4</span> Куда привезти</legend>
+          <div class="grid">
+            <div class="field span-6">
+              <label for="address">Улица и дом</label>
+              <div class="combo">
+                <input id="address" name="address" autocomplete="address-line1" maxlength="200" placeholder="123 Main St" required>
+              </div>
+              <span class="field-error" id="err-address"></span>
+            </div>
+            <div class="field span-2">
+              <label for="apt">Квартира <span class="opt">необяз.</span></label>
+              <input id="apt" name="apt" autocomplete="address-line2" maxlength="40" placeholder="Apt 4">
+              <span class="field-error" id="err-apt"></span>
+            </div>
+            <div class="field span-2">
+              <label for="city">Город</label>
+              <select id="city" name="city" autocomplete="address-level2" required>
+                <option value="">Выберите</option>
+              </select>
+              <span class="field-error" id="err-city"></span>
+            </div>
+            <div class="field span-2 zip">
+              <label for="zip">ZIP</label>
+              <input id="zip" name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="95630" required>
+              <span class="field-error" id="err-zip"></span>
+            </div>
+          </div>
+          <p class="hint" id="deliveryNote"></p>
+        </fieldset>
+
+        <fieldset>
+          <legend><span class="num">5</span> Как с вами связаться</legend>
+          <div class="grid">
+            <div class="field span-6">
+              <label for="name">Ваше имя</label>
+              <input id="name" name="name" autocomplete="name" maxlength="80" required>
+              <span class="field-error" id="err-name"></span>
+            </div>
+            <div class="field span-3">
+              <label for="phone">Телефон</label>
+              <input id="phone" type="tel" name="phone" autocomplete="tel" maxlength="14" placeholder="(916) 555-0100" required>
+              <span class="field-error" id="err-phone"></span>
+            </div>
+            <div class="field span-3">
+              <label for="email">Email <span class="opt">необязательно</span></label>
+              <input id="email" type="email" name="email" autocomplete="email" maxlength="120" placeholder="you@email.com" aria-describedby="emailHint err-email">
+              <span class="hint" id="emailHint">Пришлём чек об оплате</span>
+              <span class="field-error" id="err-email"></span>
+            </div>
+          </div>
+        </fieldset>
+
         <fieldset class="fields">
-          <legend>Доставка</legend>
-          <label>Дата <input type="date" name="date" required><span class="hint" id="dateHint"></span></label>
-          <label>Адрес <input name="address" autocomplete="street-address" minlength="8" maxlength="300" placeholder="Улица, дом, квартира, город, ZIP" required></label>
-          <label>Ваше имя <input name="name" autocomplete="name" minlength="2" maxlength="80" required></label>
-          <label>Телефон <input type="tel" name="phone" autocomplete="tel" maxlength="30" required></label>
-          <label>Пожелания <textarea name="comment" rows="3" maxlength="500" placeholder="Надпись, время доставки, аллергии"></textarea></label>
+          <legend>Пожелания</legend>
+          <div class="field">
+            <label for="comment">Комментарий <span class="opt">необязательно</span></label>
+            <textarea id="comment" name="comment" rows="3" maxlength="500" placeholder="Надпись, время доставки, аллергии"></textarea>
+            <span class="field-error" id="err-comment"></span>
+          </div>
           <label class="trap" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
         </fieldset>
 
         <label class="agree">
-          <input type="checkbox" name="agree" required>
+          <input type="checkbox" name="agree" aria-describedby="err-agree" required>
           <span>Согласен: предоплата 50% <b>не возвращается</b>, остальные 50% оплачиваю при получении.</span>
         </label>
+        <span class="field-error" id="err-agree"></span>
       </form>
 
       <aside class="bill">
         <h3 id="billTitle">Ваш заказ</h3>
         <dl>
+          <div><dt>Доставка</dt><dd id="delivery">—</dd></div>
           <div><dt>Предоплата сейчас</dt><dd id="deposit">—</dd></div>
           <div><dt>При получении</dt><dd id="balance">—</dd></div>
           <div class="sum"><dt>Всего</dt><dd id="total">—</dd></div>
@@ -85,6 +159,6 @@
   </main>
 
   <footer class="wrap">© SteKir Cakes</footer>
-  <script src="/app.js" defer></script>
+  <script src="/app.js" type="module"></script>
 </body>
 </html>
